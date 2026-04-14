@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analisar Comentários — HUMAINE EARL</title>
+  <meta name="description"
+    content="Analise emoções de comentários do Instagram usando psicologia computacional e o framework HUMAINE EARL com Gemini AI." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #080c14;
+      --bg2: #0d1320;
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface2: rgba(255, 255, 255, 0.07);
+      --border: rgba(255, 255, 255, 0.08);
+      --border2: rgba(255, 255, 255, 0.14);
+      --text: #e8eaf0;
+      --text-muted: #6b7280;
+      --text-dim: #9ca3af;
+      --accent: #7c6de8;
+      --accent2: #5b8dee;
+      --accent-glow: rgba(124, 109, 232, 0.3);
+      --success: #10b981;
+      --error: #ef4444;
+      --warning: #f59e0b;
+      --radius: 14px;
+      --radius-sm: 8px;
+      --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html {
+      font-size: 16px;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+      overflow-x: hidden;
+    }
+
+    /* ── Background mesh ──────────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(124, 109, 232, 0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 80%, rgba(91, 141, 238, 0.10) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 30% at 60% 30%, rgba(124, 109, 232, 0.06) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Layout ───────────────────────────────────────────────────── */
+    .page-wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    /* ── Header ───────────────────────────────────────────────────── */
+    .header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 1rem;
+      background: rgba(124, 109, 232, 0.15);
+      border: 1px solid rgba(124, 109, 232, 0.35);
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #b4aaff;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 1.25rem;
+    }
+
+    .header-badge span {
+      font-size: 0.9em;
+    }
+
+    .header h1 {
+      font-size: clamp(1.75rem, 4vw, 2.4rem);
+      font-weight: 800;
+      line-height: 1.2;
+      background: linear-gradient(135deg, #e8eaf0 0%, #b4aaff 50%, #7dd3fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.75rem;
+    }
+
+    .header p {
+      font-size: 0.95rem;
+      color: var(--text-dim);
+      line-height: 1.6;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* ── Card ─────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    /* ── Tabs ─────────────────────────────────────────────────────── */
+    .tabs-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: var(--radius-sm);
+      padding: 0.35rem;
+      margin-bottom: 2rem;
+    }
+
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1rem;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .tab-btn .tab-icon {
+      font-size: 1rem;
+    }
+
+    .tab-btn.active {
+      background: rgba(124, 109, 232, 0.2);
+      color: #c4baff;
+      border: 1px solid rgba(124, 109, 232, 0.35);
+    }
+
+    .tab-btn:not(.active):hover {
+      color: var(--text-dim);
+      background: var(--surface2);
+    }
+
+    /* ── Tab Panels ───────────────────────────────────────────────── */
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ── Form Fields ──────────────────────────────────────────────── */
+    .field {
+      margin-bottom: 1.25rem;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    label .required {
+      color: var(--accent);
+      margin-left: 2px;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="password"],
+    textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: rgba(124, 109, 232, 0.6);
+      box-shadow: 0 0 0 3px rgba(124, 109, 232, 0.12);
+    }
+
+    textarea {
+      min-height: 160px;
+      resize: vertical;
+      font-size: 0.8125rem;
+      font-family: 'Courier New', monospace;
+    }
+
+    /* ── Slider ───────────────────────────────────────────────────── */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .slider-val {
+      min-width: 3rem;
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #b4aaff;
+      background: rgba(124, 109, 232, 0.12);
+      border: 1px solid rgba(124, 109, 232, 0.25);
+      border-radius: 8px;
+      padding: 0.3rem 0.6rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 4px;
+      background: linear-gradient(to right, #7c6de8 var(--fill, 25%), rgba(255, 255, 255, 0.08) var(--fill, 25%));
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid #7c6de8;
+      cursor: pointer;
+      box-shadow: 0 0 0 0 rgba(124, 109, 232, 0.3);
+      transition: box-shadow 0.2s, transform 0.2s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 0 6px rgba(124, 109, 232, 0.25);
+      transform: scale(1.1);
+    }
+
+    /* ── Divider ──────────────────────────────────────────────────── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.5rem 0;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Button ───────────────────────────────────────────────────── */
+    .btn-analyze {
+      width: 100%;
+      padding: 0.9rem 2rem;
+      margin-top: 1.75rem;
+      background: linear-gradient(135deg, #7c6de8 0%, #5b8dee 100%);
+      border: none;
+      border-radius: var(--radius-sm);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      transition: all var(--transition);
+      box-shadow: 0 4px 20px rgba(124, 109, 232, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-analyze::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, transparent 100%);
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+
+    .btn-analyze:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(124, 109, 232, 0.45);
+    }
+
+    .btn-analyze:hover::after {
+      opacity: 1;
+    }
+
+    .btn-analyze:active {
+      transform: translateY(0);
+    }
+
+    .btn-analyze:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* ── Error banner ─────────────────────────────────────────────── */
+    #errorBanner {
+      display: none;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.9rem 1rem;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: var(--radius-sm);
+      font-size: 0.875rem;
+      color: #fca5a5;
+      margin-top: 1rem;
+      animation: fadeIn 0.3s ease;
+    }
+
+    #errorBanner.visible {
+      display: flex;
+    }
+
+    #errorBanner .err-icon {
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* ── History footer ───────────────────────────────────────────── */
+    .history-link {
+      text-align: center;
+      margin-top: 1.25rem;
+    }
+
+    .history-link a {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: color var(--transition);
+    }
+
+    .history-link a:hover {
+      color: var(--text-dim);
+    }
+
+    /* ── Loading Overlay ──────────────────────────────────────────── */
+    #loadingOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 12, 20, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    #loadingOverlay.visible {
+      display: flex;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .loading-card {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      padding: 2.5rem 2.5rem 2rem;
+      max-width: 440px;
+      width: 90%;
+      text-align: center;
+    }
+
+    .loading-logo {
+      width: 52px;
+      height: 52px;
+      background: linear-gradient(135deg, #7c6de8, #5b8dee);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      margin: 0 auto 1.5rem;
+      box-shadow: 0 0 30px rgba(124, 109, 232, 0.4);
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-glow {
+
+      0%,
+      100% {
+        box-shadow: 0 0 20px rgba(124, 109, 232, 0.3);
+      }
+
+      50% {
+        box-shadow: 0 0 40px rgba(124, 109, 232, 0.6);
+      }
+    }
+
+    .loading-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.35rem;
+    }
+
+    .loading-subtitle {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+    }
+
+    /* Steps */
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      text-align: left;
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid transparent;
+      transition: all 0.5s ease;
+    }
+
+    .step.pending {
+      opacity: 0.35;
+    }
+
+    .step.active {
+      border-color: rgba(124, 109, 232, 0.35);
+      background: rgba(124, 109, 232, 0.1);
+      opacity: 1;
+    }
+
+    .step.done {
+      border-color: rgba(16, 185, 129, 0.3);
+      background: rgba(16, 185, 129, 0.08);
+      opacity: 1;
+    }
+
+    .step-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.05);
+      transition: all 0.4s ease;
+    }
+
+    .step.active .step-icon {
+      background: rgba(124, 109, 232, 0.25);
+    }
+
+    .step.done .step-icon {
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    .step-content {
+      flex: 1;
+    }
+
+    .step-name {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.1rem;
+    }
+
+    .step-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .step-status {
+      font-size: 0.75rem;
+      font-weight: 600;
+      min-width: 60px;
+      text-align: right;
+    }
+
+    .step.pending .step-status {
+      color: var(--text-muted);
+    }
+
+    .step.active .step-status {
+      color: #b4aaff;
+    }
+
+    .step.done .step-status {
+      color: var(--success);
+    }
+
+    /* Spinner (for active step) */
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(180, 170, 255, 0.3);
+      border-top-color: #b4aaff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      height: 3px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #7c6de8, #5b8dee);
+      border-radius: 10px;
+      width: 0%;
+      transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .loading-note {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 1rem;
+    }
+
+    /* ── Tip box ──────────────────────────────────────────────────── */
+    .tip {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      padding: 0.75rem 1rem;
+      background: rgba(91, 141, 238, 0.08);
+      border: 1px solid rgba(91, 141, 238, 0.2);
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      line-height: 1.5;
+      margin-top: 1rem;
+    }
+
+    .tip .tip-icon {
+      font-size: 1rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* ── Responsive ───────────────────────────────────────────────── */
+    @media (max-width: 500px) {
+      .card {
+        padding: 1.5rem 1.25rem;
+      }
+
+      .loading-card {
+        padding: 2rem 1.5rem 1.5rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ══ Loading Overlay ════════════════════════════════════════════ -->
+  <div id="loadingOverlay" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="loading-logo">🧠</div>
+      <div class="loading-title">Análise em andamento</div>
+      <div class="loading-subtitle" id="loadingSubtitle">Preparando requisição...</div>
+
+      <div class="steps">
+        <div class="step" id="step1">
+          <div class="step-icon">🔗</div>
+          <div class="step-content">
+            <div class="step-name" id="step1Name">Coletando comentários</div>
+            <div class="step-desc" id="step1Desc">Conectando ao Instagram via Apify</div>
+          </div>
+          <div class="step-status" id="step1Status">Aguardando</div>
+        </div>
+        <div class="step pending" id="step2">
+          <div class="step-icon">⚙️</div>
+          <div class="step-content">
+            <div class="step-name">Preparando dados</div>
+            <div class="step-desc">Normalizando e montando o prompt</div>
+          </div>
+          <div class="step-status" id="step2Status">Aguardando</div>
+        </div>
+        <div class="step pending" id="step3">
+          <div class="step-icon">🤖</div>
+          <div class="step-content">
+            <div class="step-name">Analisando com IA</div>
+            <div class="step-desc">Gemini 2.0 Flash — HUMAINE EARL</div>
+          </div>
+          <div class="step-status" id="step3Status">Aguardando</div>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="loading-note">⏱ A análise do Instagram pode levar até 60s. Por favor, aguarde.</div>
+    </div>
+  </div>
+
+  <!-- ══ Page Content ═══════════════════════════════════════════════ -->
+  <div class="page-wrap">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="header-badge">
+        <span>🧬</span> HUMAINE EARL · Psicologia Computacional
+      </div>
+      <h1>Análise de Sentimentos</h1>
+      <p>Envie um link do Instagram ou cole os comentários em JSON para análise psicológica com IA Gemini.</p>
+    </div>
+
+    <!-- Main Card -->
+    <div class="card">
+      <!-- Tabs -->
+      <div class="tabs-list" role="tablist">
+        <button class="tab-btn active" id="tab-instagram" role="tab" aria-selected="true"
+          aria-controls="panel-instagram" onclick="switchTab('instagram')">
+          <span class="tab-icon">📸</span> Link do Instagram
+        </button>
+        <button class="tab-btn" id="tab-json" role="tab" aria-selected="false" aria-controls="panel-json"
+          onclick="switchTab('json')">
+          <span class="tab-icon">📋</span> Colar JSON
+        </button>
+      </div>
+
+      <!-- Panel: Instagram -->
+      <div id="panel-instagram" class="tab-panel active" role="tabpanel">
+        <div class="field">
+          <label for="igUrl">URL da Postagem <span class="required">*</span></label>
+          <input type="url" id="igUrl" placeholder="https://www.instagram.com/p/ABC123xyz/" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label for="maxComments">Número máximo de comentários</label>
+          <div class="slider-row">
+            <input type="range" id="maxComments" min="10" max="200" step="5" value="50" oninput="updateSlider(this)"
+              style="--fill: 25%" />
+            <div class="slider-val" id="sliderVal">50</div>
+          </div>
+        </div>
+
+        <div class="tip">
+          <span class="tip-icon">💡</span>
+          Analisar muitos comentários aumenta o tempo e o custo. Recomendamos entre 20–100.
+        </div>
+      </div>
+
+      <!-- Panel: JSON -->
+      <div id="panel-json" class="tab-panel" role="tabpanel">
+        <div class="field">
+          <label for="jsonInput">Array de comentários <span class="required">*</span></label>
+          <textarea id="jsonInput" placeholder='[
+  { "id": 1, "text": "Muito bom o post!" },
+  { "id": 2, "text": "Concordo plenamente." },
+  "Só uma string também funciona"
+]'></textarea>
+        </div>
+        <div class="tip">
+          <span class="tip-icon">💡</span>
+          Aceita array de objetos <code>{ "text": "..." }</code> ou strings simples. Os campos <code>id</code>,
+          <code>comment</code> e <code>texto</code> também são reconhecidos.
+        </div>
+      </div>
+
+      <!-- Divider + Submit -->
+      <hr class="divider" />
+
+      <button class="btn-analyze" id="btnAnalyze" onclick="handleSubmit()">
+        <span>Analisar Comentários</span> <span>→</span>
+      </button>
+
+      <!-- Error Banner -->
+      <div id="errorBanner" role="alert">
+        <span class="err-icon">⚠️</span>
+        <span id="errorText">Ocorreu um erro.</span>
+      </div>
+    </div>
+
+    <!-- History link -->
+    <div class="history-link">
+      <a href="/painel.html" id="historyLink" style="display:none">
+        📊 Ver análises anteriores
+      </a>
+    </div>
+
+  </div><!-- .page-wrap -->
+
+  <script>
+    // ── Tab switching ────────────────────────────────────────────────
+    let currentTab = 'instagram';
+    console.log(document.getElementById('maxComments').value);
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.getElementById('tab-' + tab).setAttribute('aria-selected', 'true');
+      document.getElementById('panel-' + tab).classList.add('active');
+      hideError();
+    }
+
+    // ── Slider ───────────────────────────────────────────────────────
+    function updateSlider(el) {
+      const min = parseInt(el.min);
+      const max = parseInt(el.max);
+      const val = parseInt(el.value);
+      const pct = ((val - min) / (max - min) * 100).toFixed(1) + '%';
+      el.style.setProperty('--fill', pct);
+      document.getElementById('sliderVal').textContent = val;
+    }
+
+    // ── Error handling ───────────────────────────────────────────────
+    function showError(msg) {
+      const banner = document.getElementById('errorBanner');
+      document.getElementById('errorText').textContent = msg;
+      banner.classList.add('visible');
+    }
+    function hideError() {
+      document.getElementById('errorBanner').classList.remove('visible');
+    }
+
+    // ── Loading overlay ──────────────────────────────────────────────
+    let progressTimers = [];
+
+    function showLoading(isUrl) {
+      hideError();
+      document.getElementById('btnAnalyze').disabled = true;
+      const overlay = document.getElementById('loadingOverlay');
+      overlay.classList.add('visible');
+
+      if (!isUrl) {
+        // Skip step 1 (no Apify needed), rename it
+        document.getElementById('step1Name').textContent = 'Processando JSON';
+        document.getElementById('step1Desc').textContent = 'Validando e normalizando comentários';
+      } else {
+        document.getElementById('step1Name').textContent = 'Coletando comentários';
+        document.getElementById('step1Desc').textContent = 'Conectando ao Instagram via Apify';
+      }
+
+      setStep(1, 'active');
+      setProgress(10);
+
+      const t1 = setTimeout(() => { setStep(1, 'done'); setStep(2, 'active'); setProgress(35); }, isUrl ? 5000 : 1500);
+      const t2 = setTimeout(() => { setStep(2, 'done'); setStep(3, 'active'); setProgress(60); }, isUrl ? 18000 : 3000);
+      const t3 = setTimeout(() => setProgress(85), isUrl ? 40000 : 8000);
+
+      progressTimers = [t1, t2, t3];
+    }
+
+    function hideLoading() {
+      progressTimers.forEach(clearTimeout);
+      document.getElementById('loadingOverlay').classList.remove('visible');
+      document.getElementById('btnAnalyze').disabled = false;
+    }
+
+    function finishLoading() {
+      progressTimers.forEach(clearTimeout);
+      setStep(1, 'done'); setStep(2, 'done'); setStep(3, 'done');
+      setProgress(100);
+    }
+
+    function setStep(n, state) {
+      const el = document.getElementById('step' + n);
+      const status = document.getElementById('step' + n + 'Status');
+      el.className = 'step ' + state;
+      const labels = { pending: 'Aguardando', active: '<span class="spinner"></span>Em andamento', done: '✓ Concluído' };
+      status.innerHTML = labels[state];
+    }
+
+    function setProgress(pct) {
+      document.getElementById('progressBar').style.width = pct + '%';
+    }
+
+
+    // ── Submit ───────────────────────────────────────────────────────
+    async function handleSubmit() {
+      hideError();
+      const isUrl = currentTab === 'instagram';
+      let body = { type: isUrl ? 'url' : 'json' };
+
+      if (isUrl) {
+        const url = document.getElementById('igUrl').value.trim();
+        if (!url) return showError('Por favor, insira a URL da postagem do Instagram.');
+        if (!url.includes('instagram.com')) return showError('A URL informada não parece ser uma URL do Instagram.');
+        body.url = url;
+        body.maxComments = parseInt(document.getElementById('maxComments').value);
+      } else {
+        const raw = document.getElementById('jsonInput').value.trim();
+        if (!raw) return showError('Por favor, cole o JSON de comentários.');
+        let parsed;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          return showError('JSON inválido. Verifique a formatação e tente novamente.');
+        }
+        if (!Array.isArray(parsed)) return showError('O JSON deve ser um array [ ] de comentários.');
+        if (parsed.length === 0) return showError('O array de comentários está vazio.');
+        body.comments = parsed;
+      }
+
+      showLoading(isUrl);
+
+      try {
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          hideLoading();
+          const stepMsg = data.step ? `[Etapa ${data.step}] ` : '';
+          return showError(stepMsg + (data.error || 'Erro desconhecido na análise.'));
+        }
+
+        finishLoading();
+        // Small delay to show 100% before redirect
+        setTimeout(() => {
+          window.location.href = `/painel.html?id=${data.analysisId}`;
+        }, 700);
+
+      } catch (err) {
+        hideLoading();
+        showError('Não foi possível conectar ao servidor. Verifique se o servidor está rodando.');
+      }
+    }
+
+    // ── Check if history available ───────────────────────────────────
+    async function checkHistory() {
+      try {
+        const res = await fetch('/api/analyses');
+        if (res.ok) {
+          const list = await res.json();
+          if (list.length > 0) {
+            const historyDiv = document.querySelector('.history-link');
+            // Monta uma pequena lista de até 5 históricos recentes
+            let htmlList = `<div class="section-label" style="justify-content:center; margin-top: 2rem;">Histórico Recente</div>
+                            <div style="display:flex; flex-direction:column; gap:0.5rem;" id="historyList">`;
+
+            list.slice(0, 5).forEach(item => {
+              const date = new Date(item.created_at || Date.now()).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+              const source = item.source_type === 'instagram_url' ? '📸 Instagram' : '📋 JSON';
+              htmlList += `<a href="/painel.html?id=${item.id}" style="font-size:0.85rem; color:var(--text-muted); text-decoration:none; padding:0.6rem 1rem; background:rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius:8px; display:flex; justify-content:space-between; transition: background 0.2s;"><span>${source}</span> <span>${date}</span></a>`;
+            });
+
+            htmlList += `</div>`;
+            historyDiv.innerHTML = htmlList;
+            historyDiv.style.display = 'block';
+          }
+        }
+      } catch { /* silent */ }
+    }
+
+    // ── Init ─────────────────────────────────────────────────────────
+    checkHistory();
+    updateSlider(document.getElementById('maxComments'));
+  </script>
+
+</body>
+
+</html>

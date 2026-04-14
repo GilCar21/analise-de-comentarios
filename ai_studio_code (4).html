@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Análise Psicológica - HUMAINE EARL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f3f4f6; font-family: 'Inter', sans-serif; }
+        .diverging-bar-container { position: relative; width: 100%; height: 24px; background-color: #e5e7eb; border-radius: 12px; overflow: hidden; margin-top: 10px; }
+        .diverging-bar-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background-color: #9ca3af; z-index: 10; }
+        .diverging-bar-fill { position: absolute; top: 0; bottom: 0; border-radius: 12px; transition: width 0.5s ease-in-out, left 0.5s ease-in-out, right 0.5s ease-in-out; }
+        .score-badge { display: inline-block; padding: 4px 12px; border-radius: 9999px; font-weight: bold; font-size: 1.125rem; }
+    </style>
+</head>
+<body class="p-4 md:p-6 pb-20">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-6 rounded-xl shadow-sm gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Painel de Psicologia Computacional</h1>
+                <p class="text-gray-500">Análise de Emoções (Framework HUMAINE EARL)</p>
+            </div>
+            <div>
+                <label for="viewSelector" class="block text-sm font-medium text-gray-700 mb-1">Selecione a Visualização:</label>
+                <select id="viewSelector" class="block w-64 pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border shadow-sm bg-gray-50" onchange="updateDashboard()">
+                    <option value="global">Visão Global (Média/Soma)</option>
+                    <option value="1">Comentário 1</option>
+                    <option value="2">Comentário 2</option>
+                    <option value="3">Comentário 3</option>
+                    <option value="4">Comentário 4</option>
+                    <option value="5">Comentário 5</option>
+                    <option value="6">Comentário 6</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- Texto do comentário -->
+        <div id="commentTextContainer" class="mb-8 bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-xl hidden">
+            <h3 class="text-sm font-bold text-blue-800 uppercase tracking-wider mb-2">Texto Analisado</h3>
+            <p id="commentText" class="text-gray-700 italic"></p>
+        </div>
+
+        <!-- 1. Emoções Dimensionais -->
+        <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">1. Emoções Dimensionais (Escala -1.0 a 1.0)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="font-bold text-gray-700">Valência (Valence)</h3>
+                    <span id="valScore" class="score-badge bg-gray-100 text-gray-800">0.0</span>
+                </div>
+                <p class="text-xs text-gray-500 mb-4">Negativo vs. Positivo</p>
+                <div class="diverging-bar-container">
+                    <div class="diverging-bar-center"></div>
+                    <div id="valBar" class="diverging-bar-fill"></div>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="font-bold text-gray-700">Excitação (Arousal)</h3>
+                    <span id="aroScore" class="score-badge bg-gray-100 text-gray-800">0.0</span>
+                </div>
+                <p class="text-xs text-gray-500 mb-4">Calmo vs. Agitado/Intenso</p>
+                <div class="diverging-bar-container">
+                    <div class="diverging-bar-center"></div>
+                    <div id="aroBar" class="diverging-bar-fill"></div>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="font-bold text-gray-700">Dominância (Dominance)</h3>
+                    <span id="domScore" class="score-badge bg-gray-100 text-gray-800">0.0</span>
+                </div>
+                <p class="text-xs text-gray-500 mb-4">Submisso/Impotente vs. No Controle</p>
+                <div class="diverging-bar-container">
+                    <div class="diverging-bar-center"></div>
+                    <div id="domBar" class="diverging-bar-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Emoções Categóricas -->
+        <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">2. Emoções Categóricas</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-sm">
+                <h3 class="font-bold text-gray-700 mb-4 text-center">Frequência de Emoções (Soma)</h3>
+                <div class="relative w-full h-80">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-sm">
+                <h3 class="font-bold text-gray-700 mb-4 text-center">Dispersão: Emoções (Tamanho = Soma)</h3>
+                <div class="relative w-full h-80">
+                    <canvas id="bubbleChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Avaliação Cognitiva -->
+        <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">3. Avaliação Cognitiva (Appraisal)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8" id="appraisalCards"></div>
+
+        <!-- 4. Síntese Interpretativa -->
+        <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">4. Síntese Interpretativa Psicológica</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12" id="synthesisCards">
+            <!-- Renderizado dinamicamente -->
+        </div>
+
+        <!-- 5. Insights Estratégicos (Apenas Global) -->
+        <div id="insightsContainer" class="hidden animate-fade-in-up">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">5. Insights Estratégicos de Comunicação</h2>
+            
+            <!-- Card Destacado -->
+            <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl shadow-xl p-1 text-white relative overflow-hidden">
+                <!-- Efeitos decorativos -->
+                <div class="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 rounded-full bg-blue-500 opacity-20 blur-2xl"></div>
+                <div class="absolute bottom-0 left-0 -ml-8 -mb-8 w-32 h-32 rounded-full bg-purple-500 opacity-20 blur-2xl"></div>
+                
+                <div class="bg-white/5 backdrop-blur-sm rounded-xl p-6 md:p-8 relative z-10">
+                    <div class="flex items-center gap-3 mb-6">
+                        <span class="p-2 bg-blue-500/20 rounded-lg text-blue-300">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        </span>
+                        <h3 class="text-2xl font-bold text-white tracking-tight">Diretrizes de Atuação</h3>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div class="space-y-3">
+                            <h4 class="font-semibold text-blue-300 flex items-center gap-2 uppercase tracking-wider text-sm">
+                                <span class="text-lg">🚀</span> O que aproveitar (Alavancas)
+                            </h4>
+                            <p id="insightAlavancas" class="text-gray-300 text-sm leading-relaxed"></p>
+                        </div>
+                        
+                        <div class="space-y-3 border-t md:border-t-0 md:border-l border-white/10 pt-6 md:pt-0 md:pl-8">
+                            <h4 class="font-semibold text-red-300 flex items-center gap-2 uppercase tracking-wider text-sm">
+                                <span class="text-lg">⚠️</span> O que evitar (Gatilhos)
+                            </h4>
+                            <p id="insightGatilhos" class="text-gray-300 text-sm leading-relaxed"></p>
+                        </div>
+
+                        <div class="space-y-3 border-t md:border-t-0 md:border-l border-white/10 pt-6 md:pt-0 md:pl-8">
+                            <h4 class="font-semibold text-emerald-300 flex items-center gap-2 uppercase tracking-wider text-sm">
+                                <span class="text-lg">💡</span> Temas p/ Novos Conteúdos
+                            </h4>
+                            <ul id="insightTemas" class="text-gray-300 text-sm leading-relaxed list-disc list-inside space-y-1"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Dados de cada comentário contendo textos e sínteses
+        const commentsData = [
+            { 
+                "comment_id": 1, 
+                "text": "Criação da postagem muito boa. A ressalva é que esse mundinho aqui (Instagram, tiktok etc) os algoritmos vão cuidar para que chegue só até nós... Tem ainda a péssima contribuição de 'influencers'...", 
+                "categorical_emotions": [ { "emotions": ["Satisfação (Satisfaction)"] }, { "emotions": ["Frustração (Frustration)"] }, { "emotions": ["Aborrecimento (Annoyance)", "Desprezo (Contempt)"] } ], 
+                "dimensional_emotions": { "scores": { "valence": -0.4, "arousal": 0.5, "dominance": 0.6 } }, 
+                "appraisal_cognitive_evaluation": { "novelty": "baixa", "intrinsic_pleasantness": "baixa", "goal_conduciveness": "moderada baixa", "coping_potential": "baixa" },
+                "sintese_interpretativa": {
+                    "dimensional": "O usuário apresenta uma valência negativa, mas com dominância moderada-alta, indicando que se sente intelectualmente superior ao problema (algoritmos e influencers), embora impotente para mudá-lo sistemicamente.",
+                    "categorial": "A transição rápida de Satisfação para Frustração e Desprezo revela um perfil crítico e cético. O elogio inicial é ofuscado pela crítica estrutural ao meio (redes sociais).",
+                    "cognitiva": "A avaliação foca no fracasso das campanhas de conscientização (baixa condução a metas) devido a barreiras externas incontroláveis (algoritmos), reduzindo o potencial de enfrentamento social."
+                }
+            },
+            { 
+                "comment_id": 2, 
+                "text": "O post é muito bom, quero ver os juízes aplicando a CEDAW, Convenção de Belém do Pará, Lei Maria da Penha e, principalmente, o Protocolo para Julgamento... O Judiciário tem um papel importantíssimo...", 
+                "categorical_emotions": [ { "emotions": ["Satisfação (Satisfaction)", "Esperança (Hope)"] }, { "emotions": ["Dúvida (Doubt)"] } ], 
+                "dimensional_emotions": { "scores": { "valence": 0.1, "arousal": 0.4, "dominance": 0.8 } }, 
+                "appraisal_cognitive_evaluation": { "novelty": "moderada baixa", "intrinsic_pleasantness": "moderada", "goal_conduciveness": "moderada", "coping_potential": "moderada" },
+                "sintese_interpretativa": {
+                    "dimensional": "Alta dominância marca este comentário. O autor adota uma postura de cobrança e vigilância sobre as instituições, com valência quase neutra (reconhece o esforço, mas foca na exigência).",
+                    "categorial": "A mescla de Satisfação e Dúvida cria um tom de ceticismo pragmático. O usuário não se deixa levar pela emoção do post, preferindo focar na eficácia institucional.",
+                    "cognitiva": "Há um alto nível de conhecimento técnico-jurídico. Avalia que o post em si não atinge a meta se não for acompanhado de práxis jurídica nos tribunais."
+                }
+            },
+            { 
+                "comment_id": 3, 
+                "text": "Finalmente! Aguardei ansiosamente por uma postagem do TJ/RN ontem e da OAB, estava sentindo inclusive uma certa indignação mediante o silêncio... Quanto maior a conscientização... Parabéns @tjrnoficial", 
+                "categorical_emotions": [ { "emotions": ["Alívio (Relieved)"] }, { "emotions": ["Raiva (Anger)"] }, { "emotions": ["Confiança (Trust)", "Satisfação (Satisfaction)"] } ], 
+                "dimensional_emotions": { "scores": { "valence": 0.6, "arousal": 0.7, "dominance": 0.5 } }, 
+                "appraisal_cognitive_evaluation": { "novelty": "moderada alta", "intrinsic_pleasantness": "moderada alta", "goal_conduciveness": "alta", "coping_potential": "alta" },
+                "sintese_interpretativa": {
+                    "dimensional": "Valência positiva prevalente no momento presente, impulsionada pela resolução de um estado de alta excitação (arousal) anterior gerado pela espera e indignação.",
+                    "categorial": "A jornada emocional é clara: da Raiva (indignação pelo silêncio institucional) para o Alívio, culminando em Satisfação e Confiança após o posicionamento.",
+                    "cognitiva": "O usuário avalia a postagem como altamente conducente aos objetivos sociais (prevenção, redução de custos), demonstrando forte crença no poder da psicoeducação."
+                }
+            },
+            { 
+                "comment_id": 4, 
+                "text": "Se você acha que não existe machismo e isso é mi-mi-mi das mulheres, leia os comentários de alguns homens dessa postagem tentando defender ou minimizar... Obrigada ao homem que denunciou...", 
+                "categorical_emotions": [ { "emotions": ["Raiva (Anger)", "Nojo/Repulsa (Disgust)", "Desprezo (Contempt)"] }, { "emotions": ["Simpatia / Amabilidade (Friendliness)", "Afeição (Affection)"] } ], 
+                "dimensional_emotions": { "scores": { "valence": -0.6, "arousal": 0.8, "dominance": 0.7 } }, 
+                "appraisal_cognitive_evaluation": { "novelty": "baixa", "intrinsic_pleasantness": "baixa", "goal_conduciveness": "moderada baixa", "coping_potential": "moderada" },
+                "sintese_interpretativa": {
+                    "dimensional": "Altíssima excitação ligada à indignação moral. Dominância alta, evidenciada pelo tom imperativo ('leia os comentários') e julgamento de valor.",
+                    "categorial": "Forte polarização intra-comentário. O extremo Nojo/Desprezo pelos agressores e defensores contrasta imediatamente com a Afeição/Gratidão aos aliados.",
+                    "cognitiva": "A dissonância cognitiva ao ver homens defendendo o agressor aciona repulsa. O coping utilizado é a busca e exaltação de aliados para manter a esperança."
+                }
+            },
+            { 
+                "comment_id": 5, 
+                "text": "O machismo precisa ser combatido desde os primeiros atos e a reprovação social tem um papel muito importante nisso.", 
+                "categorical_emotions": [ { "emotions": ["Interesse (Interest)"] }, { "emotions": ["Confiança (Trust)"] } ], 
+                "dimensional_emotions": { "scores": { "valence": 0.2, "arousal": 0.2, "dominance": 0.5 } }, 
+                "appraisal_cognitive_evaluation": { "novelty": "baixa", "intrinsic_pleasantness": "moderada", "goal_conduciveness": "alta", "coping_potential": "alta" },
+                "sintese_interpretativa": {
+                    "dimensional": "Estado emocional calmo (baixo arousal) e assertivo (dominância moderada). Valência levemente positiva focada na solução racional do problema coletivo.",
+                    "categorial": "Ausência de emoções disruptivas. Prevalece o Interesse no tema preventivo e a Confiança sociológica nas medidas corretivas coletivas.",
+                    "cognitiva": "Avaliação altamente racional. O usuário percebe a reprovação social como uma ferramenta viável e eficaz (alto coping) para extinguir comportamentos precocemente."
+                }
+            },
+            { 
+                "comment_id": 6, 
+                "text": "Estou muito mal até agora, e fico até tonta quando vejo o vídeo, fico desnorteada de verdade com tamanha violência. Meu Deus ele não mat0u a moça mas era isso que ele queria, nitidamente.", 
+                "categorical_emotions": [ { "emotions": ["Choque (Shock)", "Estresse (Stress)"] }, { "emotions": ["Ansiedade (Anxiety)", "Desamparo (Helplessness)", "Preocupação (Worry)"] }, { "emotions": ["Desespero (Despair)", "Tristeza (Sadness)"] } ], 
+                "dimensional_emotions": { "scores": { "valence": -0.9, "arousal": 0.9, "dominance": -0.8 } }, 
+                "appraisal_cognitive_evaluation": { "novelty": "alta", "intrinsic_pleasantness": "baixa", "goal_conduciveness": "baixa", "coping_potential": "baixa" },
+                "sintese_interpretativa": {
+                    "dimensional": "Extremos dimensionais: valência profundamente negativa, excitação máxima em formato de pânico/choque, e dominância severamente baixa (perda de controle).",
+                    "categorial": "O relato evidencia um quadro de trauma vicário ou gatilho severo. Transita do Choque somático para o Desamparo e o Desespero diante da percepção da letalidade.",
+                    "cognitiva": "Avaliação de ameaça extrema à integridade humana. A percepção da intenção de feminicídio anula a capacidade de enfrentamento (coping quase nulo) da espectadora."
+                }
+            }
+        ];
+
+        // Textos Globais
+        const globalAnalysisData = {
+            sintese_interpretativa: {
+                dimensional: "O cenário global apresenta alta volatilidade. Observa-se uma divisão clara entre estados de alta excitação negativa e baixa dominância (choque, desamparo) referentes à violência primária, contrastando com estados de valência positiva e controle (esperança, confiança) como resposta à ação comunicativa institucional.",
+                categorial: "Há uma forte polarização afetiva na base de usuários. Emoções intensas e agressivas (Raiva, Nojo, Repulsa) são direcionadas ao agressor e à complacência social, enquanto emoções de cuidado e segurança (Alívio, Satisfação, Confiança) são validadas pela presença institucional e pelos 'aliados' sociais.",
+                cognitiva: "A violência gera baixa agradabilidade intrínseca e anula o potencial de enfrentamento (coping nulo). Contudo, a comunicação ativa e técnica da instituição funciona como um forte regulador cognitivo, elevando a percepção de condução de metas ('goal conduciveness') da sociedade e restaurando a sensação de justiça."
+            },
+            insights: {
+                alavancas: "A instituição deve capitalizar sobre o <strong>alto nível de confiança e alívio</strong> gerado pelo seu posicionamento. O público demonstrou sede por ação; use essa indignação coletiva não como fim, mas como motor para engajar a sociedade em ações preventivas, valorizando a reprovação social ativa (o papel das testemunhas).",
+                gatilhos: "Deve-se abolir absolutamente a <strong>espetacularização da violência explícita</strong>. Imagens não borradas ou sem alertas de gatilho geram trauma vicário severo e adoecimento mental na audiência. Ademais, evite comunicações burocráticas ou discursos genéricos sobre 'combate ao machismo' sem amparo de ações práticas e jurídicas, pois geram ceticismo rápido.",
+                temas: [
+                    "Casos reais e práticos da aplicação do <em>Protocolo para Julgamento com Perspectiva de Gênero</em>.",
+                    "O papel das testemunhas masculinas (rompendo o pacto de silêncio e masculinidade).",
+                    "Psicoeducação sobre o 'Continuum' da violência: como identificar microagressões e os primeiros atos.",
+                    "Canais de acolhimento psicológico e rede de apoio para vítimas secundárias (testemunhas/espectadores)."
+                ]
+            }
+        };
+
+        // Mapeamento Emoção -> Coordenadas para o Gráfico de Bolhas
+        const emotionCoords = {
+            "Satisfação (Satisfaction)": { v: 0.6, a: -0.2 },
+            "Frustração (Frustration)": { v: -0.7, a: 0.5 },
+            "Dúvida (Doubt)": { v: -0.2, a: 0.1 },
+            "Aborrecimento (Annoyance)": { v: -0.6, a: 0.4 },
+            "Irritação (Irritation)": { v: -0.7, a: 0.6 },
+            "Raiva (Anger)": { v: -0.8, a: 0.8 },
+            "Nojo/Repulsa (Disgust)": { v: -0.8, a: 0.5 },
+            "Desprezo (Contempt)": { v: -0.7, a: 0.4 },
+            "Alívio (Relieved)": { v: 0.6, a: -0.5 },
+            "Esperança (Hope)": { v: 0.5, a: 0.3 },
+            "Confiança (Trust)": { v: 0.6, a: -0.1 },
+            "Simpatia / Amabilidade (Friendliness)": { v: 0.7, a: 0.3 },
+            "Afeição (Affection)": { v: 0.8, a: 0.2 },
+            "Coragem (Courage)": { v: 0.4, a: 0.6 },
+            "Choque (Shock)": { v: -0.5, a: 0.9 },
+            "Estresse (Stress)": { v: -0.6, a: 0.8 },
+            "Desamparo (Helplessness)": { v: -0.8, a: -0.4 },
+            "Ansiedade (Anxiety)": { v: -0.6, a: 0.8 },
+            "Medo (Fear)": { v: -0.8, a: 0.9 },
+            "Interesse (Interest)": { v: 0.2, a: 0.2 },
+            "Desespero (Despair)": { v: -0.9, a: 0.4 },
+            "Tristeza (Sadness)": { v: -0.8, a: -0.2 },
+            "Preocupação (Worry)": { v: -0.5, a: 0.5 }
+        };
+
+        const appraisalScale = { "baixa": 1, "moderada baixa": 2, "moderada": 3, "moderada alta": 4, "alta": 5 };
+        const reverseAppraisalScale = { 1: "baixa", 2: "moderada baixa", 3: "moderada", 4: "moderada alta", 5: "alta" };
+        const appraisalInfo = {
+            "novelty": { title: "Novidade (Novelty)", descMap: { "baixa": "Familiar/Esperado. Sem surpresas.", "moderada baixa": "Relativamente previsível.", "moderada": "Contém elementos novos, mas reconhecíveis.", "moderada alta": "Considerável surpresa.", "alta": "Inesperado/Chocante. Quebra de expectativas." } },
+            "intrinsic_pleasantness": { title: "Agradabilidade Int. (Pleasantness)", descMap: { "baixa": "Altamente desagradável/doloroso.", "moderada baixa": "Causa desconforto.", "moderada": "Neutro.", "moderada alta": "Gera certa satisfação.", "alta": "Altamente agradável/prazeroso." } },
+            "goal_conduciveness": { title: "Condução a Objetivos (Goal Cond.)", descMap: { "baixa": "Obstrui os objetivos e valores.", "moderada baixa": "Atrapalha levemente.", "moderada": "Impacto neutro.", "moderada alta": "Facilita parcialmente.", "alta": "Ajuda a alcançar objetivos/valores." } },
+            "coping_potential": { title: "Potencial de Enfrentamento (Coping)", descMap: { "baixa": "Sensação de total impotência.", "moderada baixa": "Dificuldade em lidar.", "moderada": "Capacidade mediana de lidar.", "moderada alta": "Bom nível de controle/ação.", "alta": "Sensação de poder, controle e agência." } }
+        };
+
+        let barChartInst = null;
+        let bubbleChartInst = null;
+
+        function updateDivergingBar(elementId, badgeId, value) {
+            const bar = document.getElementById(elementId);
+            const badge = document.getElementById(badgeId);
+            badge.innerText = value.toFixed(2);
+            const percentage = Math.abs(value) * 50; 
+            
+            if (value >= 0) {
+                bar.style.left = '50%'; bar.style.right = 'auto'; bar.style.width = percentage + '%'; bar.style.backgroundColor = '#10b981'; 
+                badge.style.color = '#065f46'; badge.style.backgroundColor = '#d1fae5';
+            } else {
+                bar.style.right = '50%'; bar.style.left = 'auto'; bar.style.width = percentage + '%'; bar.style.backgroundColor = '#ef4444'; 
+                badge.style.color = '#991b1b'; badge.style.backgroundColor = '#fee2e2';
+            }
+        }
+
+        function updateDashboard() {
+            const selector = document.getElementById("viewSelector").value;
+            let data = {};
+            const textContainer = document.getElementById("commentTextContainer");
+            const insightsContainer = document.getElementById("insightsContainer");
+
+            if (selector === "global") {
+                textContainer.classList.add("hidden");
+                insightsContainer.classList.remove("hidden");
+                data = calculateGlobalAverages();
+                renderSynthesisCards(globalAnalysisData.sintese_interpretativa);
+                renderInsights(globalAnalysisData.insights);
+            } else {
+                textContainer.classList.remove("hidden");
+                insightsContainer.classList.add("hidden");
+                const commentIdx = parseInt(selector) - 1;
+                document.getElementById("commentText").innerText = `"${commentsData[commentIdx].text}"`;
+                data = processIndividualData(commentsData[commentIdx]);
+                renderSynthesisCards(commentsData[commentIdx].sintese_interpretativa);
+            }
+
+            updateDivergingBar('valBar', 'valScore', data.dimensional.valence);
+            updateDivergingBar('aroBar', 'aroScore', data.dimensional.arousal);
+            updateDivergingBar('domBar', 'domScore', data.dimensional.dominance);
+
+            renderCategoricalBarChart(data.catCounts);
+            renderBubbleChart(data.catCounts);
+            renderAppraisalCards(data.appraisal);
+        }
+
+        function processIndividualData(comment) {
+            const catCounts = {};
+            comment.categorical_emotions.forEach(clusterObj => {
+                clusterObj.emotions.forEach(emo => { catCounts[emo] = (catCounts[emo] || 0) + 1; });
+            });
+            return { dimensional: comment.dimensional_emotions.scores, catCounts: catCounts, appraisal: comment.appraisal_cognitive_evaluation };
+        }
+
+        function calculateGlobalAverages() {
+            let sumV=0, sumA=0, sumD=0;
+            let catCounts = {};
+            let appSums = { novelty: 0, intrinsic_pleasantness: 0, goal_conduciveness: 0, coping_potential: 0 };
+
+            commentsData.forEach(c => {
+                sumV += c.dimensional_emotions.scores.valence;
+                sumA += c.dimensional_emotions.scores.arousal;
+                sumD += c.dimensional_emotions.scores.dominance;
+
+                c.categorical_emotions.forEach(clusterObj => {
+                    clusterObj.emotions.forEach(emo => { catCounts[emo] = (catCounts[emo] || 0) + 1; });
+                });
+
+                appSums.novelty += appraisalScale[c.appraisal_cognitive_evaluation.novelty];
+                appSums.intrinsic_pleasantness += appraisalScale[c.appraisal_cognitive_evaluation.intrinsic_pleasantness];
+                appSums.goal_conduciveness += appraisalScale[c.appraisal_cognitive_evaluation.goal_conduciveness];
+                appSums.coping_potential += appraisalScale[c.appraisal_cognitive_evaluation.coping_potential];
+            });
+
+            const len = commentsData.length;
+            return {
+                dimensional: { valence: sumV/len, arousal: sumA/len, dominance: sumD/len },
+                catCounts: catCounts,
+                appraisal: {
+                    novelty: reverseAppraisalScale[Math.round(appSums.novelty / len)],
+                    intrinsic_pleasantness: reverseAppraisalScale[Math.round(appSums.intrinsic_pleasantness / len)],
+                    goal_conduciveness: reverseAppraisalScale[Math.round(appSums.goal_conduciveness / len)],
+                    coping_potential: reverseAppraisalScale[Math.round(appSums.coping_potential / len)]
+                }
+            };
+        }
+
+        function renderCategoricalBarChart(catCounts) {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            if (barChartInst) barChartInst.destroy();
+
+            const sorted = Object.entries(catCounts).sort((a,b) => b[1] - a[1]);
+            const labels = sorted.map(d => d[0].split(' (')[0]);
+            const data = sorted.map(d => d[1]);
+
+            barChartInst = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{ label: 'Ocorrências', data: data, backgroundColor: '#3b82f6', borderRadius: 4 }]
+                },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function renderBubbleChart(catCounts) {
+            const ctx = document.getElementById('bubbleChart').getContext('2d');
+            if (bubbleChartInst) bubbleChartInst.destroy();
+
+            const colors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#0ea5e9', '#f97316', '#a855f7', '#f43f5e'];
+
+            const datasets = Object.keys(catCounts).map((emotion, index) => {
+                const count = catCounts[emotion];
+                const coords = emotionCoords[emotion] || { v: 0, a: 0 };
+                const color = colors[index % colors.length];
+
+                return {
+                    label: emotion.split(' (')[0], 
+                    data: [{ x: coords.v, y: coords.a, r: count * 8 + 5, rawCount: count }],
+                    backgroundColor: color + '90', 
+                    borderColor: color,
+                    borderWidth: 2
+                };
+            });
+
+            bubbleChartInst = new Chart(ctx, {
+                type: 'bubble',
+                data: { datasets: datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        x: { min: -1.0, max: 1.0, title: { display: true, text: 'Valência (Negativa → Positiva)' }, grid: { color: '#e5e7eb' } },
+                        y: { min: -1.0, max: 1.0, title: { display: true, text: 'Excitação / Arousal (Calmo → Agitado)' }, grid: { color: '#e5e7eb' } }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: {size: 10} } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const pt = context.raw;
+                                    return `${context.dataset.label}: ${pt.rawCount} menção(ões) (V: ${pt.x}, A: ${pt.y})`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderAppraisalCards(appraisalData) {
+            const container = document.getElementById('appraisalCards');
+            container.innerHTML = '';
+            const keys = ['novelty', 'intrinsic_pleasantness', 'goal_conduciveness', 'coping_potential'];
+            keys.forEach(key => {
+                const val = appraisalData[key];
+                const info = appraisalInfo[key];
+                let colorClass = "bg-gray-100 text-gray-800 border-gray-200";
+                if(val === "alta" || val === "moderada alta") colorClass = "bg-blue-50 text-blue-800 border-blue-200";
+                if(val === "baixa" || val === "moderada baixa") colorClass = "bg-purple-50 text-purple-800 border-purple-200";
+
+                container.innerHTML += `
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex flex-col h-full">
+                        <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">${info.title}</h3>
+                        <div class="inline-block px-3 py-1 rounded-md text-sm font-bold border ${colorClass} self-start mb-3 capitalize">${val}</div>
+                        <p class="text-gray-600 text-sm flex-grow">${info.descMap[val]}</p>
+                    </div>`;
+            });
+        }
+
+        // Novas Funções de Renderização (Síntese e Insights)
+        function renderSynthesisCards(sinteseData) {
+            const container = document.getElementById('synthesisCards');
+            container.innerHTML = `
+                <div class="bg-white p-6 rounded-xl shadow-sm border-t-4 border-blue-500 flex flex-col">
+                    <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2 border-b pb-2"><span class="text-xl">📏</span> Dimensional</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed">${sinteseData.dimensional}</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border-t-4 border-emerald-500 flex flex-col">
+                    <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2 border-b pb-2"><span class="text-xl">🏷️</span> Categorial</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed">${sinteseData.categorial}</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border-t-4 border-purple-500 flex flex-col">
+                    <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2 border-b pb-2"><span class="text-xl">🧠</span> Cognitiva</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed">${sinteseData.cognitiva}</p>
+                </div>
+            `;
+        }
+
+        function renderInsights(insightsData) {
+            document.getElementById('insightAlavancas').innerHTML = insightsData.alavancas;
+            document.getElementById('insightGatilhos').innerHTML = insightsData.gatilhos;
+            
+            const ulTemas = document.getElementById('insightTemas');
+            ulTemas.innerHTML = '';
+            insightsData.temas.forEach(tema => {
+                ulTemas.innerHTML += `<li>${tema}</li>`;
+            });
+        }
+
+        window.onload = updateDashboard;
+    </script>
+</body>
+</html>
